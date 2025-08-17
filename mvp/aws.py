@@ -2,15 +2,15 @@ import boto3
 import json
 from dotenv import load_dotenv
 import os
-
-load_dotenv() # This loads variables from .env into os.environ
-
 from botocore.exceptions import ClientError
-
 import pandas as pd
 
+load_dotenv()
+
+
+
 df = pd.read_csv('mvp/tickets_atendimento_sinteticos_(2).csv')
-df_json = df.to_json(orient="records", force_ascii=False, indent=2)
+
 client = boto3.client('bedrock-runtime',
                       aws_access_key_id=os.getenv("AWS_BEDROCK_PUBLIC_KEY"),
                       aws_secret_access_key=os.getenv("AWS_BEDROCK_SECRET_KEY"),
@@ -27,15 +27,28 @@ formatted_prompt = f"""
 Analyze a JSON list of tickets, generate a summary for each ticket in maximum 3 sentences 
 <|eot_id|><|start_header_id|>user<|end_header_id|>
 Tickets JSON:
-{df_json}
-return in portuguese and json only
+{df}
+return in portuguese and json only,including only ticket_id and summary
 <|eot_id|><|start_header_id|>assistant<|end_header_id|>
 """
 
+categorias = 'tipo_solicitacao'
+
+formatted_prompt_02 = f"""
+<|begin_of_text|><|start_header_id|>system<|end_header_id|>
+Analyze a JSON list of tickets and classify each ticket into one of the predefined column categories: {categorias}.
+<|eot_id|><|start_header_id|>user<|end_header_id|>
+Tickets JSON:
+{df}
+Return in Portuguese and JSON only, including only ticket_id and categoria.
+<|eot_id|><|start_header_id|>assistant<|end_header_id|>
+"""
+
+
 native_request = {
-    "prompt": formatted_prompt,
+    "prompt": formatted_prompt_02,
     "max_gen_len": 8192,
-    "temperature": 0.1,
+    "temperature": 0.5,
 }
 
 
@@ -53,5 +66,8 @@ model_response = json.loads(response["body"].read())
 
 # Extract and print the response text.
 response_text = model_response["generation"]
+print(response_text.replace("json", "").strip().replace("```", ''))
+if response_text.startswith('"') and response_text.endswith('"'):
+    response_text = json.loads(response_text)
 print(response_text)
 
