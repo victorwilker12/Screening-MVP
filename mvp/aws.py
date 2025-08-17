@@ -19,10 +19,7 @@ client = boto3.client('bedrock-runtime',
 model_id = "us.meta.llama3-3-70b-instruct-v1:0"
 
 
-prompt = "Describe the purpose of a 'hello world' program in one line."
-
-categorias="tipo_solicitacao"
-formatted_prompt = f"""
+prompt_summary = f"""
 <|begin_of_text|><|start_header_id|>system<|end_header_id|>
 Analyze a JSON list of tickets, generate a summary for each ticket in maximum 3 sentences 
 <|eot_id|><|start_header_id|>user<|end_header_id|>
@@ -34,7 +31,7 @@ return in portuguese and json only,including only ticket_id and summary
 
 categorias = 'tipo_solicitacao'
 
-formatted_prompt_02 = f"""
+prompt_categories = f"""
 <|begin_of_text|><|start_header_id|>system<|end_header_id|>
 Analyze a JSON list of tickets and classify each ticket into one of the predefined column categories: {categorias}.
 <|eot_id|><|start_header_id|>user<|end_header_id|>
