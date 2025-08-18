@@ -4,8 +4,8 @@ import pandas as pd
 
 router = APIRouter()
 
-@router.post("/generate-report")
-def generate_report_ai(file: UploadFile = File(...)):
+@router.post("/generate-summary")
+def generate_summary(file: UploadFile = File(...)):
     df = pd.read_csv(file.file,header=0,sep=";")
     return  automation_ai(df)
 

@@ -1,15 +1,11 @@
 import boto3
 import json
-from dotenv import load_dotenv
-import os
+
 from botocore.exceptions import ClientError
 import pandas as pd
-from pymongo import MongoClient
 
-load_dotenv()
+from api import config
 
-client = MongoClient(os.getenv("MONGO_URI"))
-db = client['tickets']
 
 def create_profiles_collection(db, collection_name, validator=None):
     if collection_name not in db.list_collection_names():
@@ -19,17 +15,14 @@ def create_profiles_collection(db, collection_name, validator=None):
             db.create_collection(collection_name)
     else:
         print(f"Collection '{collection_name}' already exists.")
+
 def insert_data_to_mongo(db, collection_name, data_frame):
     collection = db[collection_name]
     records = data_frame.to_dict(orient='records')
-
-
     collection.insert_many(records)
-client = boto3.client('bedrock-runtime',
-                      aws_access_key_id=os.getenv("AWS_BEDROCK_PUBLIC_KEY"),
-                      aws_secret_access_key=os.getenv("AWS_BEDROCK_SECRET_KEY"),
-                      region_name="us-east-1")
-model_id = "us.meta.llama3-3-70b-instruct-v1:0"
+
+
+
 
 def request_llm(prompt):
     try:
@@ -39,7 +32,7 @@ def request_llm(prompt):
             "temperature": 0.1,
         }
         request = json.dumps(formatter_request)
-        response = client.invoke_model(modelId=model_id, body=request)
+        response = config.client.invoke_model(modelId=config.model_id, body=request)
         model_response = json.loads(response["body"].read())
         response_text = model_response["generation"]
         response_text = response_text.replace("json", "").strip().replace("```", '')
@@ -47,7 +40,7 @@ def request_llm(prompt):
             response_text = json.loads(response_text)
         return response_text
     except (ClientError, Exception) as e:
-        print(f"ERROR: Can't invoke '{model_id}'. Reason: {e}")
+        print(f"ERROR: Can't invoke '{config.model_id}'. Reason: {e}")
 
 
 def generate_summary(dataframe):
@@ -106,8 +99,8 @@ def automation_ai(dataframe):
         df_transform = df_j.iloc[:, 0]
         df_expanded = pd.json_normalize(df_transform)
         df_merged = pd.merge(dataframe, df_expanded, on='ticket_id', how='inner')
-        create_profiles_collection(db, "tickets")
-        insert_data_to_mongo(db, "tickets", df_merged)
+        create_profiles_collection(config.db, "tickets")
+        insert_data_to_mongo(config.db, "tickets", df_merged)
         return json.dumps(json.loads(df_merged.to_json(orient="records")))
     except Exception as e:
         raise Exception(f"Error in generate Report via AI : {e}")
