@@ -25,3 +25,5 @@ assim que todo o projeto subir via docker 3 aplicações estarão funcionando se
 
 Acesse apenas a porta do Front para utilizar a aplicação:
  * http://0.0.0.0:8501
+Baixe o csv para carregar na aplicação no link:
+ * https://github.com/victorwilker12/Screening-MVP/blob/develop/tickets_atendimento_sinteticos_(2).csv
