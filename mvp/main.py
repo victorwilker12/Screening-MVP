@@ -15,7 +15,7 @@ class ImageInput(BaseModel):
     prompt_upsampling: bool = True
 
 @app.post("/generate")
-async def generate_image(input_data: ImageInput) -> Dict[str, str]:
+def generate_image(input_data: ImageInput) -> Dict[str, str]:
     input_prompt = {
         "prompt": input_data.prompt,
         "prompt_upsampling": input_data.prompt_upsampling

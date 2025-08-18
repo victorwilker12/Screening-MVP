@@ -14,16 +14,6 @@ client = boto3.client('bedrock-runtime',
                       aws_secret_access_key=os.getenv("AWS_BEDROCK_SECRET_KEY"),
                       region_name="us-east-1")
 model_id = "us.meta.llama3-3-70b-instruct-v1:0"
-custom_llm = BedrockLLM(
-    aws_access_key_id=os.getenv("AWS_BEDROCK_PUBLIC_KEY"),
-    aws_secret_access_key=os.getenv("AWS_BEDROCK_SECRET_KEY"),
-    region_name="us-east-1",
-    provider="meta",
-    model_id="us.meta.llama3-3-70b-instruct-v1:0",
-    model_kwargs={"temperature": 0.5},
-    max_tokens=8192,
-    streaming=True,
-)
 
 def request_llm(prompt):
     try:
@@ -53,26 +43,42 @@ def generate_summary(dataframe):
     return request_llm(prompt_summary)
 
 def generate_categories(dataframe,categories):
-    template_categories = f"""
-        Analyze the DATA list of tickets and classify each ticket into one of the predefined categories: {categories}.
-        Tickets DATA:
-        {dataframe}
-        Respond only with a complete JSON in Portuguese, without any additional explanations.  
-        The JSON must contain exclusively the fields: ticket_id and categoria to all tickets.
-        its one JSON
-    """
     prompt = PromptTemplate(
-        input_variables=["df_json","categories"],
-        template=template_categories
+        input_variables=["categories", "dataframe"],
+        template="""
+            Analyze the DATA list of tickets and classify each ticket into one of the predefined categories: {categories}.
+        
+            Tickets DATA:
+            {dataframe}
+        
+            Return the result STRICTLY as a valid JSON array in Portuguese.  
+            Do not include explanations, text,code, or formatting outside the JSON.  
+            Respond only with a complete JSON.
+        
+            The JSON must contain exclusively these fields for all tickets:
+            - "ticket_id"
+            - "categoria"
+            """
     )
-    final_prompt = prompt.format(df_json=dataframe.to_json(),categories=categories)
-    return custom_llm.invoke(final_prompt)
+    formatted_prompt = prompt.format(
+        categories=dataframe['tipo_solicitacao'].unique(),
+        dataframe=dataframe
+    )
+
+    # prompt = PromptTemplate(
+    #     input_variables=["dataframe","categories"],
+    #     template=template_categories
+    # )
+    # final_prompt = prompt.format(dataframe=dataframe,categories=categories)
+    response = custom_llm.invoke(formatted_prompt)
+    print(response)
+    return response
 
 
 def automation_ai(dataframe):
     categories = "tipo_solicitacao"
     try:
-        print(generate_categories(dataframe,categories))
+        generate_categories(dataframe,categories)
         return 'teste'
     except Exception as e:
         raise Exception(f"Error in generate Report via AI : {e}")
