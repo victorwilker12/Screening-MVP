@@ -2,12 +2,12 @@ import requests
 import streamlit as st
 import pandas as pd
 
-st.set_page_config(page_title='Automação Inteligente', layout='wide', page_icon=':robot :')
+st.set_page_config(page_title='Automação Inteligente', layout='wide', page_icon=':robot:')
 
 t1, t2 = st.columns((0.07, 1))
 
-t2.title("Automação Inteligente de Resumo e Classificação de Demandas Operacionais")
-t2.markdown("develep by: Victor Wilker")
+t2.title("🤖 Automação Inteligente de Resumo e Classificação de Demandas Operacionais")
+t2.markdown("develop by: Victor Wilker")
 
 uploaded_file = st.file_uploader("Choose a file", type=["csv"])
 
@@ -15,7 +15,7 @@ if uploaded_file is not None:
     if uploaded_file.name.endswith(".csv"):
         files = {"file": (uploaded_file.name, uploaded_file.getvalue(), "text/csv")}
         with st.spinner("Processando..."):
-            response_report = requests.post("http://api-ai:8000/v1/generate-report", files=files)
+            response_report = requests.post("http://api-ai:8000/v1/generate-summary", files=files)
             response_category = requests.post("http://api-ai:8000/v1/categorize-tickets", files=files)
         st.success("Tickets Processados com Sucesso!")
         df = pd.read_json(response_report.json())
@@ -37,6 +37,13 @@ if uploaded_file is not None:
                 st.write("IDs:", ", ".join(tickets))
 
         st.markdown(f"### TABELA DE TICKETS")
+        csv = df.to_csv(index=False).encode("utf-8")
+        st.download_button(
+            label="⬇️ Exportar CSV",
+            data=csv,
+            file_name="tickets.csv",
+            mime="text/csv"
+        )
         st.dataframe(df)
     else:
         text_data = uploaded_file.read().decode("utf-8")
